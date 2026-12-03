@@ -1,0 +1,2 @@
+# C30-CRUNCH-PROJECTS
+Мини проекты из https://github.com/CODECRUNCHWORLDWIDE/C30-CRUNCH-GO
