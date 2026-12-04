@@ -7,11 +7,9 @@ import (
 )
 
 func main() {
-	top := flag.String("top", "", "top count")
-
+	top := flag.Int("top", 20, "top count")
 	flag.Parse()
 
-	file := count.ReadFile()
-	items := count.Wordfreq(file)
-	count.PrintWordsFreqTable(items, *top)
+	words := count.Wordfreq(*top, nil)
+	count.PrintWordsFreqTable(words)
 }
