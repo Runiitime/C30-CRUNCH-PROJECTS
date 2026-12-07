@@ -16,19 +16,19 @@ type Word struct {
 	count int
 }
 
-func Wordfreq(count int, reader io.Reader) []Word {
+func Wordfreq(count int, minCount int, stopWords []string, reader io.Reader) []Word {
 	if reader != nil {
-		return countWords(reader, count)
+		return countWords(reader, count, minCount, stopWords)
 	}
 
 	if name := findFile(); name != "" {
-		return readFromFile(name, count)
+		return readFromFile(name, count, minCount, stopWords)
 	}
 
-	return countWords(os.Stdin, count)
+	return countWords(os.Stdin, count, minCount, stopWords)
 }
 
-func readFromFile(name string, count int) []Word {
+func readFromFile(name string, count int, minCount int, stopWords []string) []Word {
 	var file *os.File
 
 	log.Println("read from file:", name)
@@ -40,7 +40,7 @@ func readFromFile(name string, count int) []Word {
 
 	defer closeFile(file)
 
-	words := countWords(file, count)
+	words := countWords(file, count, minCount, stopWords)
 	return words
 }
 
@@ -62,7 +62,7 @@ func closeFile(f *os.File) {
 	}
 }
 
-func countWords(file io.Reader, count int) []Word {
+func countWords(file io.Reader, count int, minCount int, stopWords []string) []Word {
 	wMap := make(map[string]int)
 
 	scanner := bufio.NewScanner(file)
@@ -82,10 +82,25 @@ func countWords(file io.Reader, count int) []Word {
 
 	items := make([]Word, 0, len(wMap))
 	for v, k := range wMap {
-		items = append(items, Word{word: v, count: k})
+		if !slices.Contains(stopWords, v) {
+			items = append(items, Word{word: v, count: k})
+		}
 	}
 
-	slices.SortFunc(items, func(a, b Word) int {
+	if minCount != 0 {
+		items = filerByMinCount(&items, minCount)
+	}
+
+	sortWords(&items)
+
+	topNWords := getTopNWords(items, count)
+
+	return topNWords
+}
+
+// Сортировка по частоте повторения
+func sortWords(words *[]Word) {
+	slices.SortFunc(*words, func(a, b Word) int {
 		if a.count > b.count {
 			return -1
 		}
@@ -96,10 +111,11 @@ func countWords(file io.Reader, count int) []Word {
 
 		return 1
 	})
+}
 
-	topNWords := getTopNWords(items, count)
-
-	return topNWords
+// Фильтрация по флагу min-count
+func filerByMinCount(words *[]Word, minCount int) []Word {
+	return slices.DeleteFunc(*words, func(a Word) bool { return a.count < minCount })
 }
 
 func getTopNWords(data []Word, count int) []Word {
