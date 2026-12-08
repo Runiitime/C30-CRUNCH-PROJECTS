@@ -101,9 +101,10 @@ wordfreq - это CLI утилита на Go, которая подсчитыв�
   - Фильтрация слов, которые встречаются реже чем N раз (exclude less than min-count flag)
 
 Для тестирования использовала `testing`
+<img width="733" height="50" alt="Скриншот-08-12-2026 11_30_40" src="https://github.com/user-attachments/assets/fdcbc44a-4101-4715-87d8-6428c5cf3513" />
 
 Для запуска теста использовать `go test ./internal/count`
-
+<img width="869" height="360" alt="Скриншот-08-12-2026 11_31_48" src="https://github.com/user-attachments/assets/1db06629-4802-4ed3-9fe1-1acccceb9c73" />
 Для отображения более подробной информации, использовать `go test -v ./internal/count`
 
 ***
