@@ -1,5 +1,4 @@
 ### Word-Frequency CLI (wordfreq)
-https://pkg.go.dev/badge/github.com/Runiitime/C30-CRUNCH-PROJECTS/week-1/wordfreq.svg
 
 wordfreq - это CLI утилита на Go, которая подсчитывает частоту слов в тексте и выводит результат в виде таблицы GitHub-flavoured Markdown.
 Данный мини-проект был создан, чтобы закрепить усвоенные темы:
