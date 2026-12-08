@@ -26,11 +26,13 @@ func TestWordCount(t *testing.T) {
 	}
 
 	for _, tt := range cases {
-		r := strings.NewReader(tt.str)
-		got := Wordfreq(tt.topN, tt.minCount, tt.stopWords, r)
+		t.Run(tt.name, func(t *testing.T) {
+			r := strings.NewReader(tt.str)
+			got := Wordfreq(tt.topN, tt.minCount, tt.stopWords, r)
 
-		if len(got) != tt.want {
-			t.Errorf("%s: Wordfreq(%v) got %d, want %d", tt.name, tt.str, len(got), tt.want)
-		}
+			if len(got) != tt.want {
+				t.Errorf("%s: Wordfreq(%v) got %d, want %d", tt.name, tt.str, len(got), tt.want)
+			}
+		})
 	}
 }
