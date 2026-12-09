@@ -55,6 +55,19 @@ wordfreq - это CLI утилита на Go, которая подсчитыв�
 Для `Linux` нажать сочетание клавиш `Ctrl + D`, а затем `Enter`
 
 #### Сборка статического бинарника
+Сборка для `Windows`:
+`set CGO_ENABLED=0 && go build -o wordfreq.exe .`
+
+Проверка, что сборка статическая:
+`go version -m wordfreq.exe`
+<img width="682" height="185" alt="Скриншот-20261209-145905" src="https://github.com/user-attachments/assets/efe7a40a-61d0-4fe1-bb10-27fedb00b3b5" />
+
+Сборка для `Linux`:
+`CGO_ENABLED=0 go build -o wordfreq`
+
+Проверка, что сборка статическая:
+`file wordfreq`
+<img width="1839" height="54" alt="Скриншот-20261209-150325" src="https://github.com/user-attachments/assets/11da8a72-5f15-4574-a328-a67b3d5f9442" />
 
 ***
 ### Возможности
