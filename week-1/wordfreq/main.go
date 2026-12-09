@@ -1,17 +1,30 @@
 package main
 
 import (
+	_ "embed"
+	"encoding/json"
 	"flag"
+	"log"
 
 	"github.com/Runiitime/C30-CRUNCH-PROJECTS/wordfreq/internal/count"
 )
 
-func main() {
-	top := flag.String("top", "", "top count")
+//go:embed stop_words.json
+var fileEnStopWords []byte
 
+func main() {
+	top := flag.Int("top", 20, "top count")
+	minCount := flag.Int("min-count", 0, "min count")
+	ignoreStopWords := flag.Bool("ignore-stopwords", false, "ignore en stop words")
 	flag.Parse()
 
-	file := count.ReadFile()
-	items := count.Wordfreq(file)
-	count.PrintWordsFreqTable(items, *top)
+	var stopWords []string
+	if *ignoreStopWords {
+		if err := json.Unmarshal(fileEnStopWords, &stopWords); err != nil {
+			log.Fatal(err)
+		}
+	}
+
+	words := count.Wordfreq(*top, *minCount, stopWords, nil)
+	count.PrintWordsFreqTable(words)
 }
