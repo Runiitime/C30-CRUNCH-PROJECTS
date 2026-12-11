@@ -91,8 +91,11 @@ func countWords(file io.Reader, count int, minCount int, stopWords []string) []W
 		items = filerByMinCount(&items, minCount)
 	}
 
-	sortAlphabetically(&items)
 	sortWords(&items)
+
+	if len(items) > 2 && items[0].count == items[len(items)-1].count {
+		sortAlphabetically(&items)
+	}
 
 	topNWords := getTopNWords(items, count)
 
