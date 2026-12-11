@@ -93,6 +93,10 @@ func countWords(file io.Reader, count int, minCount int, stopWords []string) []W
 
 	sortWords(&items)
 
+	if len(items) > 2 && items[0].count == items[len(items)-1].count {
+		sortAlphabetically(&items)
+	}
+
 	topNWords := getTopNWords(items, count)
 
 	return topNWords
@@ -106,6 +110,20 @@ func sortWords(words *[]Word) {
 		}
 
 		if a.count == b.count {
+			return 0
+		}
+
+		return 1
+	})
+}
+
+func sortAlphabetically(words *[]Word) {
+	slices.SortFunc(*words, func(a, b Word) int {
+		if a.word < b.word {
+			return -1
+		}
+
+		if a.word == b.word {
 			return 0
 		}
 
