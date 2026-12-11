@@ -158,7 +158,7 @@ go test ./...
 При обнаружении багов — создайте Issue с примером ввода и ожидаемым результатом.
 ## 📄 Лицензия
 Проект распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**.
-Полный текст — в файле [`LICENSE`](./LICENSE).
+Полный текст — в файле [`LICENSE`](./.LICENSE).
 
 ## 👤 Автор
 Runiitime — [Github](https://github.com/Runiitime)
