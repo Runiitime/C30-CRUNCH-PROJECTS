@@ -33,54 +33,28 @@ type Word struct {
 }
 
 func Wordfreq(count int, minCount int, stopWords []string, reader io.Reader) []Word {
-	if reader != nil {
-		return countWords(reader, count, minCount, stopWords)
-	}
+	var wordsMap = make(map[string]int)
 
-	if name := findFile(); name != "" {
-		return readFromFile(name, count, minCount, stopWords)
-	}
-
-	return countWords(os.Stdin, count, minCount, stopWords)
-}
-
-func readFromFile(name string, count int, minCount int, stopWords []string) []Word {
-	var file *os.File
-
-	log.Println("read from file:", name)
-	file, err := os.Open(name)
-
-	if err != nil {
-		log.Fatal(fs.ErrNotExist)
-	}
-
-	defer closeFile(file)
-
-	words := countWords(file, count, minCount, stopWords)
-	return words
-}
-
-func findFile() string {
-	var fileName string
-
-	for _, arg := range os.Args {
-		if strings.Contains(arg, ".txt") {
-			fileName = arg
+	if names := findFile(); len(names) > 0 {
+		for _, name := range names {
+			readFromFile(name, wordsMap)
 		}
+
+		return countWords(count, minCount, stopWords, wordsMap)
 	}
 
-	return fileName
-}
-
-func closeFile(f *os.File) {
-	if err := f.Close(); err != nil {
-		log.Fatal(fs.ErrClosed)
+	if reader != nil {
+		collectAllWords(reader, wordsMap)
 	}
+
+	if reader == nil {
+		collectAllWords(os.Stdin, wordsMap)
+	}
+
+	return countWords(count, minCount, stopWords, wordsMap)
 }
 
-func countWords(file io.Reader, count int, minCount int, stopWords []string) []Word {
-	wMap := make(map[string]int)
-
+func collectAllWords(file io.Reader, wordsMap map[string]int) {
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanWords)
 
@@ -88,16 +62,18 @@ func countWords(file io.Reader, count int, minCount int, stopWords []string) []W
 		line := scanner.Text()
 		trimmed := strings.Trim(strings.ToLower(line), ".,!?;:\"'()[]{}")
 		if trimmed != "" {
-			wMap[trimmed]++
+			wordsMap[trimmed]++
 		}
 	}
 
 	if err := scanner.Err(); err != nil {
 		log.Fatal(err)
 	}
+}
 
-	items := make([]Word, 0, len(wMap))
-	for v, k := range wMap {
+func countWords(count int, minCount int, stopWords []string, wordsMap map[string]int) []Word {
+	items := make([]Word, 0, len(wordsMap))
+	for v, k := range wordsMap {
 		if !slices.Contains(stopWords, v) {
 			items = append(items, Word{word: v, count: k})
 		}
@@ -164,6 +140,40 @@ func getTopNWords(data []Word, count int) []Word {
 	return data[:count]
 }
 
+func readFromFile(name string, wordsMap map[string]int) {
+	var file *os.File
+
+	log.Println("read from file:", name)
+	file, err := os.Open(name)
+
+	if err != nil {
+		log.Fatal(fs.ErrNotExist)
+	}
+
+	defer closeFile(file)
+
+	collectAllWords(file, wordsMap)
+}
+
+func findFile() []string {
+	var names []string
+
+	for _, arg := range os.Args {
+		if strings.Contains(arg, ".txt") {
+			names = append(names, arg)
+		}
+	}
+
+	return names
+}
+
+func closeFile(f *os.File) {
+	if err := f.Close(); err != nil {
+		log.Fatal(fs.ErrClosed)
+	}
+}
+
+// Print a GitHub-flavoured Markdown table
 func PrintWordsFreqTable(items []Word) {
 	l := len(items)
 	if l == 0 {
