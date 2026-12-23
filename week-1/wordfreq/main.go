@@ -32,7 +32,7 @@ func main() {
 	top := flag.Int("top", 20, "top count")
 	minCount := flag.Int("min-count", 0, "min count")
 	ignoreStopWords := flag.Bool("ignore-stopwords", false, "ignore en stop words")
-	//format := flag.String("format", "table", "output format")
+	format := flag.String("format", "table", "output format")
 	flag.Parse()
 
 	var stopWords []string
@@ -43,5 +43,5 @@ func main() {
 	}
 
 	words := count.Wordfreq(*top, *minCount, stopWords, nil)
-	count.PrintWordsFreqTable(words)
+	count.WordsFreqOutputFormat(words, *format)
 }

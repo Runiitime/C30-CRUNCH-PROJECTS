@@ -18,18 +18,29 @@ package count
 
 import (
 	"bufio"
+	"encoding/csv"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
 	"log"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 )
+
+var fileName string = "wordf"
 
 type Word struct {
 	word  string
 	count int
+}
+
+type WordJson struct {
+	Word  string `json:"word"`
+	Count int    `json:"count"`
+	Rank  int    `json:"rank"`
 }
 
 func Wordfreq(count int, minCount int, stopWords []string, reader io.Reader) []Word {
@@ -173,8 +184,30 @@ func closeFile(f *os.File) {
 	}
 }
 
+func WordsFreqOutputFormat(words []Word, format string) {
+	if format == "table" {
+		printWordsFreqTable(words)
+		return
+	}
+
+	file, err := createFile(format)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if format == "json" {
+		generateJSON(words, file)
+	}
+
+	if format == "csv" {
+		generateCSV(words, file)
+	}
+
+	defer closeFile(file)
+}
+
 // Print a GitHub-flavoured Markdown table
-func PrintWordsFreqTable(items []Word) {
+func printWordsFreqTable(items []Word) {
 	l := len(items)
 	if l == 0 {
 		log.Fatal("table is empty")
@@ -191,6 +224,49 @@ func PrintWordsFreqTable(items []Word) {
 	}
 
 	log.Println("end to print top frequency words")
+}
+
+func generateJSON(items []Word, file *os.File) {
+	data := make([]WordJson, len(items))
+	for i, item := range items {
+		data[i] = WordJson{Rank: i + 1, Word: item.word, Count: item.count}
+	}
+
+	b, err := json.Marshal(data)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if _, err = file.Write(b); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func generateCSV(items []Word, file *os.File) {
+	w := csv.NewWriter(file)
+
+	rows := make([][]string, len(items)+1)
+	rows[0] = []string{"Rank", "Word", "Count"}
+
+	for i, item := range items {
+		rows[i+1] = []string{fmt.Sprint(i + 1), item.word, strconv.Itoa(item.count)}
+	}
+
+	if err := w.WriteAll(rows); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func createFile(format string) (*os.File, error) {
+	name := fileName + "." + format
+	file, err := os.Create(name)
+	if err != nil {
+		return nil, err
+	}
+
+	log.Println("created file:", name)
+	return file, nil
 }
 
 func printData(data string) {
