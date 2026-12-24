@@ -18,11 +18,11 @@ package main
 
 import (
 	_ "embed"
-	"encoding/json"
 	"flag"
 	"log"
 
 	"github.com/Runiitime/C30-CRUNCH-PROJECTS/wordfreq/internal/count"
+	stopWordsPcg "github.com/Runiitime/C30-CRUNCH-PROJECTS/wordfreq/internal/stopWords"
 )
 
 //go:embed stop_words.json
@@ -33,13 +33,13 @@ func main() {
 	minCount := flag.Int("min-count", 0, "min count")
 	ignoreStopWords := flag.Bool("ignore-stopwords", false, "ignore en stop words")
 	format := flag.String("format", "table", "output format")
+	stopWordsFile := flag.String("stopwords-file", "", "custom stop words file")
+
 	flag.Parse()
 
-	var stopWords []string
-	if *ignoreStopWords {
-		if err := json.Unmarshal(fileEnStopWords, &stopWords); err != nil {
-			log.Fatal(err)
-		}
+	stopWords, err := stopWordsPcg.LoadStopWords(*ignoreStopWords, *stopWordsFile, fileEnStopWords)
+	if err != nil {
+		log.Fatal(err)
 	}
 
 	words := count.Wordfreq(*top, *minCount, stopWords, nil)

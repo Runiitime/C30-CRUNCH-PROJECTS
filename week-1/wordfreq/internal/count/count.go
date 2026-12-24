@@ -28,6 +28,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Runiitime/C30-CRUNCH-PROJECTS/wordfreq/internal/count/helpers"
 )
 
 var fileName string = "wordf"
@@ -46,9 +48,9 @@ type WordJson struct {
 func Wordfreq(count int, minCount int, stopWords []string, reader io.Reader) []Word {
 	var wordsMap = make(map[string]int)
 
-	if names := findFile(); len(names) > 0 {
+	if names := findInputFiles(); len(names) > 0 {
 		for _, name := range names {
-			readFromFile(name, wordsMap)
+			readWordsFromFile(name, wordsMap)
 		}
 
 		return countWords(count, minCount, stopWords, wordsMap)
@@ -151,22 +153,19 @@ func getTopNWords(data []Word, count int) []Word {
 	return data[:count]
 }
 
-func readFromFile(name string, wordsMap map[string]int) {
-	var file *os.File
-
-	log.Println("read from file:", name)
-	file, err := os.Open(name)
+func readWordsFromFile(name string, wordsMap map[string]int) {
+	file, err := helpers.OpenFile(name)
 
 	if err != nil {
 		log.Fatal(fs.ErrNotExist)
 	}
 
-	defer closeFile(file)
+	defer helpers.CloseFile(file)
 
 	collectAllWords(file, wordsMap)
 }
 
-func findFile() []string {
+func findInputFiles() []string {
 	var names []string
 
 	for _, arg := range os.Args {
@@ -178,19 +177,13 @@ func findFile() []string {
 	return names
 }
 
-func closeFile(f *os.File) {
-	if err := f.Close(); err != nil {
-		log.Fatal(fs.ErrClosed)
-	}
-}
-
 func WordsFreqOutputFormat(words []Word, format string) {
 	if format == "table" {
 		printWordsFreqTable(words)
 		return
 	}
 
-	file, err := createFile(format)
+	file, err := helpers.CreateFile(fileName, format)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -203,7 +196,7 @@ func WordsFreqOutputFormat(words []Word, format string) {
 		generateCSV(words, file)
 	}
 
-	defer closeFile(file)
+	defer helpers.CloseFile(file)
 }
 
 // Print a GitHub-flavoured Markdown table
@@ -256,17 +249,6 @@ func generateCSV(items []Word, file *os.File) {
 	if err := w.WriteAll(rows); err != nil {
 		log.Fatal(err)
 	}
-}
-
-func createFile(format string) (*os.File, error) {
-	name := fileName + "." + format
-	file, err := os.Create(name)
-	if err != nil {
-		return nil, err
-	}
-
-	log.Println("created file:", name)
-	return file, nil
 }
 
 func printData(data string) {
