@@ -18,69 +18,56 @@ package count
 
 import (
 	"bufio"
+	"encoding/csv"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
 	"log"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/Runiitime/C30-CRUNCH-PROJECTS/wordfreq/internal/count/helpers"
 )
+
+var fileName string = "wordf"
 
 type Word struct {
 	word  string
 	count int
 }
 
+type WordJson struct {
+	Word  string `json:"word"`
+	Count int    `json:"count"`
+	Rank  int    `json:"rank"`
+}
+
 func Wordfreq(count int, minCount int, stopWords []string, reader io.Reader) []Word {
-	if reader != nil {
-		return countWords(reader, count, minCount, stopWords)
-	}
+	var wordsMap = make(map[string]int)
 
-	if name := findFile(); name != "" {
-		return readFromFile(name, count, minCount, stopWords)
-	}
-
-	return countWords(os.Stdin, count, minCount, stopWords)
-}
-
-func readFromFile(name string, count int, minCount int, stopWords []string) []Word {
-	var file *os.File
-
-	log.Println("read from file:", name)
-	file, err := os.Open(name)
-
-	if err != nil {
-		log.Fatal(fs.ErrNotExist)
-	}
-
-	defer closeFile(file)
-
-	words := countWords(file, count, minCount, stopWords)
-	return words
-}
-
-func findFile() string {
-	var fileName string
-
-	for _, arg := range os.Args {
-		if strings.Contains(arg, ".txt") {
-			fileName = arg
+	if names := findInputFiles(); len(names) > 0 {
+		for _, name := range names {
+			readWordsFromFile(name, wordsMap)
 		}
+
+		return countWords(count, minCount, stopWords, wordsMap)
 	}
 
-	return fileName
-}
-
-func closeFile(f *os.File) {
-	if err := f.Close(); err != nil {
-		log.Fatal(fs.ErrClosed)
+	if reader != nil {
+		collectAllWords(reader, wordsMap)
 	}
+
+	if reader == nil {
+		collectAllWords(os.Stdin, wordsMap)
+	}
+
+	return countWords(count, minCount, stopWords, wordsMap)
 }
 
-func countWords(file io.Reader, count int, minCount int, stopWords []string) []Word {
-	wMap := make(map[string]int)
-
+func collectAllWords(file io.Reader, wordsMap map[string]int) {
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanWords)
 
@@ -88,16 +75,18 @@ func countWords(file io.Reader, count int, minCount int, stopWords []string) []W
 		line := scanner.Text()
 		trimmed := strings.Trim(strings.ToLower(line), ".,!?;:\"'()[]{}")
 		if trimmed != "" {
-			wMap[trimmed]++
+			wordsMap[trimmed]++
 		}
 	}
 
 	if err := scanner.Err(); err != nil {
 		log.Fatal(err)
 	}
+}
 
-	items := make([]Word, 0, len(wMap))
-	for v, k := range wMap {
+func countWords(count int, minCount int, stopWords []string, wordsMap map[string]int) []Word {
+	items := make([]Word, 0, len(wordsMap))
+	for v, k := range wordsMap {
 		if !slices.Contains(stopWords, v) {
 			items = append(items, Word{word: v, count: k})
 		}
@@ -164,7 +153,54 @@ func getTopNWords(data []Word, count int) []Word {
 	return data[:count]
 }
 
-func PrintWordsFreqTable(items []Word) {
+func readWordsFromFile(name string, wordsMap map[string]int) {
+	file, err := helpers.OpenFile(name)
+
+	if err != nil {
+		log.Fatal(fs.ErrNotExist)
+	}
+
+	defer helpers.CloseFile(file)
+
+	collectAllWords(file, wordsMap)
+}
+
+func findInputFiles() []string {
+	var names []string
+
+	for _, arg := range os.Args {
+		if strings.Contains(arg, ".txt") {
+			names = append(names, arg)
+		}
+	}
+
+	return names
+}
+
+func WordsFreqOutputFormat(words []Word, format string) {
+	if format == "table" {
+		printWordsFreqTable(words)
+		return
+	}
+
+	file, err := helpers.CreateFile(fileName, format)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if format == "json" {
+		generateJSON(words, file)
+	}
+
+	if format == "csv" {
+		generateCSV(words, file)
+	}
+
+	defer helpers.CloseFile(file)
+}
+
+// Print a GitHub-flavoured Markdown table
+func printWordsFreqTable(items []Word) {
 	l := len(items)
 	if l == 0 {
 		log.Fatal("table is empty")
@@ -181,6 +217,38 @@ func PrintWordsFreqTable(items []Word) {
 	}
 
 	log.Println("end to print top frequency words")
+}
+
+func generateJSON(items []Word, file *os.File) {
+	data := make([]WordJson, len(items))
+	for i, item := range items {
+		data[i] = WordJson{Rank: i + 1, Word: item.word, Count: item.count}
+	}
+
+	b, err := json.Marshal(data)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if _, err = file.Write(b); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func generateCSV(items []Word, file *os.File) {
+	w := csv.NewWriter(file)
+
+	rows := make([][]string, len(items)+1)
+	rows[0] = []string{"Rank", "Word", "Count"}
+
+	for i, item := range items {
+		rows[i+1] = []string{fmt.Sprint(i + 1), item.word, strconv.Itoa(item.count)}
+	}
+
+	if err := w.WriteAll(rows); err != nil {
+		log.Fatal(err)
+	}
 }
 
 func printData(data string) {
